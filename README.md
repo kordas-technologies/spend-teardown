@@ -9,7 +9,7 @@ session transcripts and names the mechanisms behind the bill:
 |---|---|
 | M1 Auto-compact loops | the session floor sits near the auto-compact threshold, so sessions compact over and over; every compaction is an unlogged call over the full context plus a cold cache rewrite |
 | M2 Cold cache after a break | after the 1-hour (or 5-minute) cache expires, the whole context is written again at cache-write price |
-| M3 Session floor | MCP servers, connectors, `CLAUDE.md`, memory and hooks loaded into every session and every subagent, then re-read on every call |
+| M3 Session floor | MCP servers, connectors, `CLAUDE.md`, memory and hooks loaded into every session and most subagents (the built-in Explore, Plan and web-fetch agents skip `CLAUDE.md`), then re-read on every call |
 | M4 Context bloat | calls above 200k tokens of context |
 | M5 Expensive model on subagent work | lookups and exploration running on the top-priced model |
 
