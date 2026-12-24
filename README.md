@@ -5,6 +5,11 @@
 A local, offline command-line tool that reads the usage metadata in your Claude Code
 session transcripts and names the mechanisms behind the bill:
 
+**How it differs from `/usage`:** `/usage` shows one developer what happened on one machine.
+spend-teardown merges each developer's export into one report for a team that pays per token.
+If you only need your own picture, `/usage` is enough; on a Pro, Max, Ultra, Team or Enterprise
+plan it also suggests what to trim ([Claude Code docs](https://code.claude.com/docs/en/costs#using-the-usage-command)).
+
 | Mechanism | What it looks like |
 |---|---|
 | M1 Auto-compact loops | the session floor sits near the auto-compact threshold, so sessions compact over and over; every compaction is an unlogged call over the full context plus a cold cache rewrite |
@@ -17,7 +22,8 @@ It prints a report with a projected saving per mechanism and a combined projecti
 All formulas and constants are fixed in [METHODOLOGY.md](METHODOLOGY.md), versioned, and
 were committed before the tool saw any third-party data.
 
-See [SAMPLE_TEARDOWN.md](SAMPLE_TEARDOWN.md) for a full written teardown built from our own team's usage.
+See [SAMPLE_TEARDOWN.md](SAMPLE_TEARDOWN.md) for a full written teardown built from one person's usage
+(our founder's, on a flat plan, valued at list prices).
 
 ## How it compares
 
@@ -36,7 +42,7 @@ Requires Python 3.9+. No dependencies.
 
 ```bash
 git clone https://github.com/kordas-technologies/spend-teardown && cd spend-teardown
-git checkout v0.2.0   # pin the release you reviewed
+git checkout v0.2.1   # pin the release you reviewed
 python3 -m spend_teardown scan --days 30 --report teardown.md
 ```
 
@@ -45,7 +51,8 @@ Options worth knowing:
 - `--since 2026-11-01 --until 2026-11-15` — explicit window (until is exclusive).
 - `--tz UTC` / `--tz +09:00` / `--tz Europe/Warsaw` — where day boundaries fall (default: your local time).
 - `--pricing my-prices.json` — your own rates. Models missing from the table are counted in tokens and
-  reported as *unpriced*; they are never priced as some other model.
+  reported as *unpriced*; they are never priced as some other model, and while any model is unpriced
+  the report says the verdict is unknown. Your file replaces the bundled table, so start from a copy of it.
   Claude Haiku 5.5 is priced by prompt length (over 100,000 prompt tokens = higher rates), as on the
   vendor's pricing page; the bundled table carries both rates.
 - `--show-export` — print the exact JSON you would share, before you share it.
@@ -64,7 +71,7 @@ machine (`~/.spend-teardown/salt`) and never leaves it.
 
 Before anything is written, a privacy check blocks the export if it finds a file path, a home
 directory name, a project or session identifier, a UUID or any time finer than one day. Message
-contents are never read.
+contents are never used or exported.
 
 ## What it does not measure
 

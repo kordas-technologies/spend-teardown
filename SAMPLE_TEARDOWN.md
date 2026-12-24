@@ -1,6 +1,6 @@
-# Sample teardown (our own team's data)
+# Sample teardown (our founder's own usage)
 
-> This is a real teardown, built from Kordas Technologies' own Claude Code usage over two weeks in November 2026. It is exactly what you receive after you run `spend-teardown` and send us the export. Our own numbers are n=1: your mechanisms and shares will differ.
+> This is a real teardown, built from one person's Claude Code usage (our founder's, on a flat plan) over two weeks in November 2026. It is exactly what you receive after you run `spend-teardown` and send us the export. Our own numbers are n=1: your mechanisms and shares will differ.
 
 > **Corrected 2026-11-20 (tool 0.2.0).** The first version of this sample (tool 0.1.0, still at tag `v0.1.0`) priced Claude Sonnet 5.5 cache reads at $0.20/MTok. The vendor's list price was already $0.10 for the whole window ([Wayback Machine snapshot of the pricing page, 2026-10-08 04:32 UTC](https://web.archive.org/web/20261008043247/https://platform.claude.com/docs/en/about-claude/pricing)). That version also left Claude Haiku 5.5 unpriced. With the corrected table and methodology v3, spend in the window is $2,497 instead of $2,787, and the projected addressable share is 25.2% instead of 25.4%.
 
@@ -10,7 +10,7 @@ Window 2026-11-03 to 2026-11-17 (14 days, UTC+0900), 636 sessions and subagents,
 
 ## Summary
 
-- Spend in the window: **$2,497**, about **$5,350 per 30 days** at the same pace.
+- The window valued at list prices: **$2,497**, about **$5,350 per 30 days** at the same pace. It is a valuation, not an invoice: this account is on a flat plan.
 - Projected addressable share: **25.2%** (about $1,351 per 30 days). This is a projection from your counters, not a guarantee.
 - Above our 20% threshold. The changes below are ranked by expected effect; the first two account for 19.4 of the 25.2 points.
 

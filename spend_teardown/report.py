@@ -41,6 +41,14 @@ def _tok(x):
 def render(export):
     t, p, m = export["totals"], export["projection"], export["mechanisms"]
     w = export["window"]
+    # Derived from the counts, not from p["meets_gate"]: exports written by 0.2.0 carry a verdict
+    # even when models were unpriced.
+    unpriced = sum((t.get("unpriced_tokens_by_model") or {}).values())
+    nothing_priced = not t["cost_usd"]
+    unknown = bool(unpriced) or nothing_priced
+    mixed = unknown and not nothing_priced
+    priced_only = " (priced models only)" if mixed else ""
+    money = (lambda x: "unknown") if nothing_priced else _usd
     lines = []
     lines.append("# Spend teardown")
     lines.append("")
@@ -56,40 +64,44 @@ def render(export):
     lines.append("|---|---|")
     lines.append("| API calls | %s |" % _tok(t["calls"]))
     lines.append("| Sessions + subagent streams | %s |" % _tok(t["streams"]))
-    lines.append("| Cost at list prices | %s |" % _usd(t["cost_usd"]))
-    lines.append("| of which subagents | %s |" % _usd(t["subagent_cost_usd"]))
+    lines.append("| Cost at list prices%s | %s |" % (priced_only, money(t["cost_usd"])))
+    lines.append("| of which subagents | %s |" % money(t["subagent_cost_usd"]))
     lines.append("| Compactions | %s |" % _tok(t.get("compactions")))
     if t.get("median_floor") is not None:
         lines.append("| Session floor, median / p90 | %s / %s tokens |" % (_tok(t["median_floor"]), _tok(t["p90_floor"])))
     if t.get("median_ctx") is not None:
         lines.append("| Context per call, median / p90 | %s / %s tokens |" % (_tok(t["median_ctx"]), _tok(t["p90_ctx"])))
-    lines.append("| **Projected saving** | **%.1f%% (%s)** |" % (p["projected_savings_pct"], _usd(p["projected_savings_usd"])))
+    if nothing_priced:
+        lines.append("| **Projected saving** | **unknown** |")
+    else:
+        lines.append("| **Projected saving%s** | **%.1f%% (%s)** |" % (
+            ", priced part only" if mixed else "", p["projected_savings_pct"], _usd(p["projected_savings_usd"])))
     lines.append("")
-    if p.get("low_confidence"):
-        lines.append("> Low confidence: %.0f%% of tokens are on models missing from the pricing table. "
-                     "Pass --pricing with your own rates." % (100 * p["unpriced_token_share"]))
-        lines.append("")
     if t.get("unpriced_tokens_by_model"):
         lines.append("Unpriced models (tokens counted, not costed): " + ", ".join(
             "%s (%s tokens)" % (k, _tok(v)) for k, v in sorted(t["unpriced_tokens_by_model"].items())))
         lines.append("")
-    if p["meets_gate"]:
+    if unknown:
+        lines.append(_unknown_verdict(unpriced, t.get("tokens")))
+    elif p["meets_gate"]:
         lines.append("The projection is at or above %.0f%%: the levers below are worth applying." % p["gate_pct"])
     else:
         lines.append("The projection is under %.0f%%. Your setup is already reasonably lean; a paid fix pack "
                      "is unlikely to pay for itself." % p["gate_pct"])
     lines.append("")
-    lines.append("## Mechanisms, largest first")
+    lines.append("## Mechanisms" if nothing_priced else "## Mechanisms, largest first")
     lines.append("")
     order = sorted(LEVERS, key=lambda k: -(p["per_mechanism_pct"].get(k) or 0))
     for k in order:
         title, why, lever = LEVERS[k]
         mk = m[k]
-        lines.append("### %s — %.1f%% of spend addressable" % (title, p["per_mechanism_pct"].get(k) or 0))
+        share = "unknown" if nothing_priced else "%.1f%% of %s addressable" % (
+            p["per_mechanism_pct"].get(k) or 0, "priced spend" if mixed else "spend")
+        lines.append("### %s — %s" % (title, share))
         lines.append("")
         lines.append(why)
         lines.append("")
-        lines.append(_facts(k, mk))
+        lines.append(_facts(k, mk, money))
         lines.append("")
         lines.append("Lever: " + lever)
         lines.append("")
@@ -109,22 +121,35 @@ def render(export):
     return "\n".join(lines)
 
 
-def _facts(k, mk):
+def _unknown_verdict(unpriced, tokens):
+    if unpriced:
+        share = 100.0 * unpriced / tokens if tokens else 100.0
+        reason = "%s of tokens are on models with no price in the pricing table" % (
+            "under 1%" if share < 1 else "%.0f%%" % share)
+        fix = (" To get an answer, copy spend_teardown/data/pricing.json, add the missing models and run "
+               "the scan again with --pricing <your file>.")
+    else:
+        reason, fix = "No cost could be computed for this window", ""
+    return ("**Verdict: unknown.** %s, so this report cannot say whether your setup is lean or whether "
+            "paying for a fix would be worth it.%s" % (reason, fix))
+
+
+def _facts(k, mk, money):
     if k == "compaction":
         return ("%s compactions (%s auto); %s streams in a loop (3+ auto within an hour); estimated cost %s." % (
-            _tok(mk["events"]), _tok(mk["auto"]), _tok(mk["streams_with_loop"]), _usd(mk["cost_usd"])))
+            _tok(mk["events"]), _tok(mk["auto"]), _tok(mk["streams_with_loop"]), money(mk["cost_usd"])))
     if k == "cold_rebuild":
         return "%s cold rebuilds after a break, %s tokens rewritten, premium %s." % (
-            _tok(mk["events"]), _tok(mk["rewrite_tokens"]), _usd(mk["premium_usd"]))
+            _tok(mk["events"]), _tok(mk["rewrite_tokens"]), money(mk["premium_usd"]))
     if k == "session_floor":
         hist = ", ".join("%s: %s" % (b, n) for b, n in sorted((mk.get("floor_histogram") or {}).items()))
         return "%s of %s streams start above %s tokens. Floor distribution: %s." % (
             _tok(mk["streams_over_reference"]), _tok(mk["streams"]), _tok(mk["reference_tokens"]), hist or "n/a")
     if k == "context_bloat":
         return "%s calls above %s tokens of context; %s tokens above the line, cost %s." % (
-            _tok(mk["events"]), _tok(mk["line_tokens"]), _tok(mk["bloat_tokens"]), _usd(mk["cost_usd"]))
+            _tok(mk["events"]), _tok(mk["line_tokens"]), _tok(mk["bloat_tokens"]), money(mk["cost_usd"]))
     if k == "expensive_subagents":
         return "%s subagent calls on %s; cost %s vs %s on %s." % (
-            _tok(mk["events"]), ", ".join(mk.get("expensive_models") or []) or "n/a", _usd(mk["cost_usd"]),
-            _usd(mk["cost_at_cheapest_usd"]), mk.get("cheapest_model") or "n/a")
+            _tok(mk["events"]), ", ".join(mk.get("expensive_models") or []) or "n/a", money(mk["cost_usd"]),
+            money(mk["cost_at_cheapest_usd"]), mk.get("cheapest_model") or "n/a")
     return ""

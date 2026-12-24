@@ -247,12 +247,15 @@ def project(mechanisms, total_cost, total_tokens, unpriced_tokens):
         remaining *= (1 - s)
     pct = _round(100 * (1 - remaining), 2) if total_cost > 0 else 0.0
     unpriced_share = unpriced_tokens / total_tokens if total_tokens else 0.0
+    priced = total_cost > 0
     return dict(
-        projected_savings_pct=pct,
-        projected_savings_usd=_round(total_cost * pct / 100),
-        per_mechanism_pct=shares,
+        # None means "unknown": nothing was priced, so there is no number to report.
+        projected_savings_pct=pct if priced else None,
+        projected_savings_usd=_round(total_cost * pct / 100) if priced else None,
+        per_mechanism_pct=shares if priced else dict.fromkeys(shares),
         gate_pct=GATE_PCT,
-        meets_gate=pct >= GATE_PCT,
+        # No verdict either way while any token is on a model without a price.
+        meets_gate=pct >= GATE_PCT if priced and not unpriced_tokens else None,
         low_confidence=unpriced_share > LOW_CONFIDENCE_UNPRICED_SHARE or total_cost == 0,
         unpriced_token_share=_round(unpriced_share, 4),
     )

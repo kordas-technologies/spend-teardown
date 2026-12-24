@@ -17,7 +17,8 @@ not their waste.
   `subagents/` files). Only these fields are read: `type`, `subtype`,
   `timestamp`, `isSidechain`, `isCompactSummary`, `compactMetadata.trigger`,
   `compactMetadata.preTokens`, `message.id`, `message.model`, `message.usage`.
-  Message contents are never read.
+  Message contents are never used or exported: a line is parsed as JSON and
+  only the fields above are taken from it.
 - A pricing table (USD per million tokens: input, output, 1h cache write,
   5m cache write, cache read). The bundled table has a `source` and `as_of`
   field. Models missing from the table are counted in tokens and reported as
@@ -124,6 +125,11 @@ Unpriced tokens are excluded from `total_cost` and listed separately; if
 unpriced tokens exceed 10% of all tokens the projection is marked
 `low_confidence`.
 
+**No verdict without prices.** If any token is on an unpriced model, or nothing could be priced, the
+report says the verdict is unknown: neither "already lean" nor "worth applying". A percentage computed
+from the priced part is labelled as such. The export then carries `meets_gate: null`, and null
+percentages when nothing is priced.
+
 ## What this tool does not measure
 
 - Subscription rate limits (Pro/Max). Transcripts contain no meter for them, and
@@ -152,3 +158,6 @@ unpriced tokens exceed 10% of all tokens the projection is marked
   recommendation. On the same data M5 is 1.38% of spend under v3 (baseline
   Claude Sonnet 5.5, expensive tier Claude Fable 5.1). Exports from v1 or v2
   cannot be merged with v3.
+- Tool 0.2.1 (2026-12-24), still methodology v3 (no detector formula or constant changed): bundled
+  table adds Claude Opus 5.6 and Claude Sonnet 5.6; a report with unpriced models no longer gives a
+  verdict (0.2.0 called such setups "reasonably lean").

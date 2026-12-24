@@ -1,6 +1,6 @@
 """Read Claude Code JSONL transcripts into usage records and compaction events.
 
-Only usage metadata is read; message contents are never touched. See
+Only usage metadata is used; message contents are never used or exported. See
 METHODOLOGY.md, "Record selection".
 """
 
