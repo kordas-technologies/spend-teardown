@@ -5,9 +5,9 @@
 A local, offline command-line tool that reads the usage metadata in your Claude Code
 session transcripts and names the mechanisms behind the bill:
 
-**How it differs from `/usage`:** `/usage` shows one developer what happened on one machine.
+**How it differs from `/usage`:** `/usage` shows one developer what happened on one machine;
 spend-teardown merges each developer's export into one report for a team that pays per token.
-If you only need your own picture, `/usage` is enough; on a Pro, Max, Ultra, Team or Enterprise
+If you only need your own picture, `/usage` is enough, and on a Pro, Max, Ultra, Team or Enterprise
 plan it also suggests what to trim ([Claude Code docs](https://code.claude.com/docs/en/costs#using-the-usage-command)).
 
 | Mechanism | What it looks like |
@@ -38,11 +38,11 @@ See [SAMPLE_TEARDOWN.md](SAMPLE_TEARDOWN.md) for a full written teardown built f
 
 ## Install and run
 
-Requires Python 3.9+. No dependencies.
+Requires git and Python 3.9+. No dependencies. The second line pins the release you reviewed.
 
 ```bash
 git clone https://github.com/kordas-technologies/spend-teardown && cd spend-teardown
-git checkout v0.2.1   # pin the release you reviewed
+git checkout v0.2.1
 python3 -m spend_teardown scan --days 30 --report teardown.md
 ```
 
